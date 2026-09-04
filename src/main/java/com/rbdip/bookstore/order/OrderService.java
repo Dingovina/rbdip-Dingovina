@@ -74,7 +74,7 @@ public class OrderService {
 
     private void sendConfirmationEmail(String customerName, Long orderId, BigDecimal total) {
         // Реальный почтовый транспорт не настроен в учебном проекте - здесь
-        // просто эмулируется побочный эффект отправки письма.
+        // просто эмулируется побочный эффект отправки письма. (Хорошо)
         System.out.printf(
                 "[email] Dear %s, your order #%d for %s has been placed.%n", customerName, orderId, total);
     }
