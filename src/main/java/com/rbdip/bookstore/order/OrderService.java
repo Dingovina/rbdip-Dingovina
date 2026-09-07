@@ -8,10 +8,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * God-класс: валидация, расчёт цены, персистентность и "уведомление
- * клиента" смешаны в одном методе. Цель для рефакторинга по SRP в ЛР1.
- */
+
 @Service
 public class OrderService {
 
@@ -31,31 +28,17 @@ public class OrderService {
 
     @Transactional
     public Order createOrder(CreateOrderRequest request) {
-        if (request.customerFullName() == null || request.customerFullName().isBlank()) {
-            throw new IllegalArgumentException("customerFullName is required");
-        }
-        if (request.customerAddress() == null || request.customerAddress().isBlank()) {
-            throw new IllegalArgumentException("customerAddress is required");
-        }
-        if (request.items() == null || request.items().isEmpty()) {
-            throw new IllegalArgumentException("order must contain at least one item");
-        }
-
         List<Product> products = new ArrayList<>();
         List<PricingCalculator.LineItem> lineItems = new ArrayList<>();
         for (CreateOrderRequest.Item raw : request.items()) {
             Product product = productRepository.findById(raw.productId())
                     .orElseThrow(() -> new IllegalArgumentException("product " + raw.productId() + " not found"));
-            int quantity = raw.quantity() == null ? 1 : raw.quantity();
-            if (quantity <= 0) {
-                throw new IllegalArgumentException("quantity must be positive");
-            }
             products.add(product);
-            lineItems.add(new PricingCalculator.LineItem(product.getPrice(), quantity));
+            lineItems.add(new PricingCalculator.LineItem(product.getPrice(), raw.quantity()));
         }
 
         BigDecimal total = pricingCalculator.calculateOrderTotal(
-                lineItems, request.customerType() == null ? "regular" : request.customerType(), request.couponCode());
+                lineItems, request.customerType(), request.couponCode());
 
         Order order = new Order(
                 request.customerFullName(), request.customerAddress(), request.customerPhone(), "new");
