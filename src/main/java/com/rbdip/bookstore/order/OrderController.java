@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
+
 @RestController
 public class OrderController {
 
@@ -25,7 +27,7 @@ public class OrderController {
 
     @PostMapping("/orders")
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Object> createOrder(@RequestBody CreateOrderRequest request) {
+    public Map<String, Object> createOrder(@RequestBody @Valid CreateOrderRequest request) {
         Order order = orderService.createOrder(request);
         return Map.of("id", order.getId(), "status", order.getStatus());
     }
