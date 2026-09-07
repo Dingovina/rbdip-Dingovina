@@ -1,6 +1,5 @@
 package com.rbdip.bookstore.product;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import jakarta.validation.Valid;
@@ -28,12 +27,7 @@ public class ProductController {
     }
 
     @GetMapping("/products")
-    public List<Map<String, Object>> listProducts() {
-        return productRepository.findAll().stream()
-                .map(p -> Map.<String, Object>of(
-                        "id", p.getId(),
-                        "name", p.getName(),
-                        "price", p.getPrice().toString()))
-                .toList();
+    public List<Product> listProducts() {
+        return productRepository.findAll();
     }
 }
