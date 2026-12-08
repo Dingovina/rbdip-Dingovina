@@ -14,42 +14,34 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // 1. Ошибки бизнес-логики (например, throw new IllegalArgumentException("Товар не найден"))
+    // 1. Business logic errors (e.g. throw new IllegalArgumentException("product 42 not found"))
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException ex) {
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("error", ex.getMessage()));
+        return badRequest(Map.of("error", ex.getMessage()));
     }
 
-    // 2. Ошибки валидации DTO в контроллере (@Valid @RequestBody ...)
+    // 2. DTO validation errors in the controller (@Valid @RequestBody ...)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleMethodArgumentNotValid(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
-        
-        // Проходим по всем полям, не прошедшим валидацию
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
             errors.put(error.getField(), error.getDefaultMessage());
         }
-
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(errors);
+        return badRequest(errors);
     }
 
-    // 3. Ошибки валидации на уровне JPA/БД или параметров методов (@Validated)
+    // 3. Validation errors at the JPA/DB level or in method parameters (@Validated)
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<Map<String, String>> handleConstraintViolation(ConstraintViolationException ex) {
         Map<String, String> errors = new HashMap<>();
-        
         for (ConstraintViolation<?> violation : ex.getConstraintViolations()) {
-            String fieldName = violation.getPropertyPath().toString();
-            String errorMessage = violation.getMessage();
-            errors.put(fieldName, errorMessage);
+            errors.put(violation.getPropertyPath().toString(), violation.getMessage());
         }
+        return badRequest(errors);
+    }
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(errors);
+    /** Shared 400 response shape for all handled validation/business errors. */
+    private ResponseEntity<Map<String, String>> badRequest(Map<String, String> errors) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
     }
 }

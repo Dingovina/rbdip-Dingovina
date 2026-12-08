@@ -2,8 +2,6 @@ package com.rbdip.bookstore.order;
 
 import java.util.List;
 
-import org.springframework.boot.context.properties.bind.DefaultValue;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -19,7 +17,10 @@ public record CreateOrderRequest(
 
         String customerPhone,
 
-        @DefaultValue (value = "regular")
+        // Null is treated as "regular" by OrderService. NB: Spring's
+        // @DefaultValue does NOT apply to JSON deserialization (it is a
+        // config-binding annotation), so no annotation can provide the
+        // default here.
         String customerType,
         String couponCode,
 
