@@ -18,6 +18,9 @@ import java.time.Instant;
 @Table(name = "orders")
 public class Order {
 
+    /** Status assigned to every freshly placed order. */
+    public static final String STATUS_NEW = "new";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

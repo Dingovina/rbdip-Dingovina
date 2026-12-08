@@ -6,6 +6,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 
 @Entity
@@ -17,9 +19,11 @@ public class Product {
     private Long id;
 
     @Column(nullable = false)
+    @NotBlank(message="Name cannot be empty")
     private String name;
 
     @Column(nullable = false)
+    @Positive(message="Price must be positive")
     private BigDecimal price;
 
     private String description;
