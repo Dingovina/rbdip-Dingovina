@@ -1,5 +1,6 @@
 package com.rbdip.bookstore.order;
 
+import com.rbdip.bookstore.product.Product;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -40,12 +41,18 @@ public class OrderController {
                     // N+1: отдельный запрос на позиции для каждого заказа вместо
                     // одного JOIN FETCH / batch-запроса. Цель для ЛР4.
                     List<OrderItem> items = orderItemRepository.findByOrderId(order.getId());
+                    Customer customer = order.getCustomer();
                     return Map.<String, Object>of(
                             "id", order.getId(),
-                            "customerFullName", order.getCustomerFullName(),
+                            "customerFullName", customer.getFullName(),
                             "status", order.getStatus(),
                             "items", items.stream()
-                                    .map(i -> Map.of("productName", i.getProductName(), "quantity", i.getQuantity()))
+                                    .map(item -> {
+                                        Product product = item.getProduct();
+                                        return Map.of(
+                                                "productName", product.getName(),
+                                                "quantity", item.getQuantity());
+                                    })
                                     .toList());
                 })
                 .toList();
