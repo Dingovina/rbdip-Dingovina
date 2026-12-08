@@ -49,7 +49,9 @@ public class OrderService {
                 toPricingLineItems(pendingItems), customerType, request.couponCode());
 
         Customer customer = resolveCustomer(
-                request.customerFullName(), request.customerAddress(), request.customerPhone());
+                splitFullName(request.customerFullName()),
+                request.customerAddress(),
+                request.customerPhone());
         Order order = orderRepository.save(new Order(customer, Order.STATUS_NEW));
 
         for (PendingItem pendingItem : pendingItems) {
@@ -65,16 +67,36 @@ public class OrderService {
 
     /**
      * Reuses an existing customer with the exact same contact data, or
-     * registers a new one. Null address/phone must compare as equal to
-     * null, hence the explicit Objects.equals filtering.
+     * registers a new one. Null last name/address/phone must compare as
+     * equal to null, hence the explicit Objects.equals filtering.
      */
-    private Customer resolveCustomer(String fullName, String address, String phone) {
-        return customerRepository.findByFullName(fullName).stream()
-                .filter(candidate ->
-                        Objects.equals(candidate.getAddress(), address)
-                                && Objects.equals(candidate.getPhone(), phone))
+    private Customer resolveCustomer(SplitName name, String address, String phone) {
+        return customerRepository.findByFirstName(name.firstName()).stream()
+                .filter(candidate -> Objects.equals(candidate.getLastName(), name.lastName())
+                        && Objects.equals(candidate.getAddress(), address)
+                        && Objects.equals(candidate.getPhone(), phone))
                 .findFirst()
-                .orElseGet(() -> customerRepository.save(new Customer(fullName, address, phone)));
+                .orElseGet(() -> customerRepository.save(
+                        new Customer(name.firstName(), name.lastName(), address, phone)));
+    }
+
+    /**
+     * Splits the free-form customer name: the first word becomes the first
+     * name, everything after the first space becomes the last name (null
+     * for single-word names). {@link Customer#getFullName()} reconstructs
+     * the original string exactly.
+     */
+    private static SplitName splitFullName(String fullName) {
+        int separatorIndex = fullName.indexOf(' ');
+        if (separatorIndex < 0) {
+            return new SplitName(fullName, null);
+        }
+        return new SplitName(
+                fullName.substring(0, separatorIndex),
+                fullName.substring(separatorIndex + 1));
+    }
+
+    private record SplitName(String firstName, String lastName) {
     }
 
     private List<PendingItem> resolvePendingItems(List<CreateOrderRequest.Item> requestedItems) {
