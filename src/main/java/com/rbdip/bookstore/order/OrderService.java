@@ -23,6 +23,7 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
+    private final CustomerRepository customerRepository;
     private final PricingCalculator pricingCalculator = new PricingCalculator();
     private final EmailNotificationService emailNotificationService;
 
@@ -30,10 +31,12 @@ public class OrderService {
             ProductRepository productRepository,
             OrderRepository orderRepository,
             OrderItemRepository orderItemRepository,
+            CustomerRepository customerRepository,
             EmailNotificationService emailNotificationService) {
         this.productRepository = productRepository;
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
+        this.customerRepository = customerRepository;
         this.emailNotificationService = emailNotificationService;
     }
 
@@ -45,21 +48,33 @@ public class OrderService {
         BigDecimal total = pricingCalculator.calculateOrderTotal(
                 toPricingLineItems(pendingItems), customerType, request.couponCode());
 
-        Order order = orderRepository.save(new Order(
-                request.customerFullName(),
-                request.customerAddress(),
-                request.customerPhone(),
-                Order.STATUS_NEW));
+        Customer customer = resolveCustomer(
+                request.customerFullName(), request.customerAddress(), request.customerPhone());
+        Order order = orderRepository.save(new Order(customer, Order.STATUS_NEW));
 
         for (PendingItem pendingItem : pendingItems) {
             Product product = pendingItem.product();
             orderItemRepository.save(new OrderItem(
-                    order.getId(), product.getName(), product.getPrice(), pendingItem.quantity()));
+                    order.getId(), product, pendingItem.quantity()));
         }
 
         emailNotificationService.sendOrderConfirmation(request.customerFullName(), order.getId(), total);
 
         return order;
+    }
+
+    /**
+     * Reuses an existing customer with the exact same contact data, or
+     * registers a new one. Null address/phone must compare as equal to
+     * null, hence the explicit Objects.equals filtering.
+     */
+    private Customer resolveCustomer(String fullName, String address, String phone) {
+        return customerRepository.findByFullName(fullName).stream()
+                .filter(candidate ->
+                        Objects.equals(candidate.getAddress(), address)
+                                && Objects.equals(candidate.getPhone(), phone))
+                .findFirst()
+                .orElseGet(() -> customerRepository.save(new Customer(fullName, address, phone)));
     }
 
     private List<PendingItem> resolvePendingItems(List<CreateOrderRequest.Item> requestedItems) {
